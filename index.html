@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fast Image Renamer</title>
+  <style>
+    body { font-family: sans-serif; background: #0d0d0d; color: #fff; padding: 20px; }
+    h1 { color: #ffa500; }
+    .drop-zone {
+      border: 2px dashed #aaa;
+      padding: 40px; text-align: center;
+      background: #1a1a1a; cursor: pointer;
+    }
+    input, button {
+      margin-top: 10px; padding: 10px; width: 100%;
+      background: #222; color: #fff; border: 1px solid #444;
+    }
+    button {
+      background: #ffa500; color: #000; font-weight: bold;
+      cursor: pointer; transition: 0.2s;
+    }
+    .img-container {
+      display: inline-block;
+      position: relative;
+      margin: 5px;
+    }
+    .img-container img {
+      height: 80px; border: 1px solid #444;
+      display: block;
+    }
+    .remove-btn {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: red;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 18px;
+      padding: 0;
+    }
+    #status {
+      margin-top: 10px; color: #ccc;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🚀 Super Fast Image Renamer</h1>
+
+<input type="text" id="baseName" placeholder="Enter base name (e.g. burger)" />
+<div class="drop-zone" id="dropZone">📁 Drop or select images</div>
+<input type="file" id="fileInput" multiple accept="image/*" style="display:none;" />
+<div id="preview"></div>
+<button onclick="renameAndDownloadAll()">📥 Rename & Download All</button>
+<div id="status"></div>
+
+<script>
+  const dropZone = document.getElementById("dropZone");
+  const fileInput = document.getElementById("fileInput");
+  const preview = document.getElementById("preview");
+  const status = document.getElementById("status");
+  let files = [];
+
+  dropZone.addEventListener("click", () => fileInput.click());
+  dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.style.borderColor = "#ffa500"; });
+  dropZone.addEventListener("dragleave", () => { dropZone.style.borderColor = "#aaa"; });
+  dropZone.addEventListener("drop", e => {
+    e.preventDefault(); dropZone.style.borderColor = "#aaa";
+    addFiles(Array.from(e.dataTransfer.files));
+  });
+  fileInput.addEventListener("change", () => addFiles(Array.from(fileInput.files)));
+
+  function addFiles(newFiles) {
+    files = [...files, ...newFiles];
+    files = files.filter((f, i, arr) => i === arr.findIndex(t => t.name === f.name && t.size === f.size));
+    updatePreview();
+  }
+
+  function updatePreview() {
+    preview.innerHTML = "";
+    const max = Math.min(20, files.length);
+    for (let i = 0; i < max; i++) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const container = document.createElement("div");
+        container.className = "img-container";
+
+        const img = document.createElement("img");
+        img.src = e.target.result;
+
+        const btn = document.createElement("button");
+        btn.innerText = "❌";
+        btn.className = "remove-btn";
+        btn.onclick = () => {
+          files.splice(i, 1);
+          updatePreview();
+        };
+
+        container.appendChild(img);
+        container.appendChild(btn);
+        preview.appendChild(container);
+      };
+      reader.readAsDataURL(files[i]);
+    }
+  }
+
+  async function renameAndDownloadAll() {
+    const base = document.getElementById("baseName").value.trim().replace(/\s+/g, "_");
+    if (!base || files.length === 0) {
+      alert("Please enter a base name and upload files.");
+      return;
+    }
+
+    status.innerText = "⬇️ Downloading images...";
+
+    for (let i = 0; i < files.length; i++) {
+      const ext = files[i].name.split('.').pop();
+      const newName = `${base}_${String(i + 1).padStart(2, '0')}.${ext}`;
+      const blobURL = URL.createObjectURL(files[i]);
+      const a = document.createElement("a");
+      a.href = blobURL;
+      a.download = newName;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      await new Promise(r => setTimeout(r, 100)); // slight delay for stability
+    }
+
+    status.innerText = "✅ All images downloaded!";
+  }
+</script>
+
+</body>
+</html>
